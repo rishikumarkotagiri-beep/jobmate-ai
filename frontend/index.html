@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobMate AI — Personal Career Agent & Auto-Apply Platform</title>
+  <meta name="description" content="JobMate AI (Job Buddy): 8 coordinated AI agents for resume intelligence, job matching, truthful application writing, guarded auto-apply, interview coaching, and career growth." />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark">JM</div>
+        <div>
+          <div class="brand-name">JobMate AI</div>
+          <div class="brand-sub">Job Buddy · 8-Agent Platform</div>
+        </div>
+      </div>
+
+      <nav class="nav-group">
+        <div class="nav-label">Workspace</div>
+        <button class="nav-btn active" data-view="overview" id="nav-overview">
+          <span>Overview &amp; AI Coach</span>
+        </button>
+        <button class="nav-btn" data-view="resume" id="nav-resume">
+          <span>1. Resume Intelligence</span>
+          <span class="nav-badge" id="badge-ats">81</span>
+        </button>
+        <button class="nav-btn" data-view="jobs" id="nav-jobs">
+          <span>2–3. Jobs &amp; Matcher</span>
+          <span class="nav-badge" id="badge-jobs">7</span>
+        </button>
+        <button class="nav-btn" data-view="apply" id="nav-apply">
+          <span>4–5. Auto-Apply Studio</span>
+          <span class="nav-badge" id="badge-pending">1</span>
+        </button>
+        <button class="nav-btn" data-view="tracker" id="nav-tracker">
+          <span>8. Tracker &amp; Follow-ups</span>
+          <span class="nav-badge" id="badge-apps">2</span>
+        </button>
+        <button class="nav-btn" data-view="interview" id="nav-interview">
+          <span>6. Interview Coach</span>
+        </button>
+        <button class="nav-btn" data-view="intelligence" id="nav-intelligence">
+          <span>7. Intelligence &amp; Plans</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <strong>Trust &amp; Ethics Guarantee</strong>
+        Never sells candidate data, never fabricates resume facts, and never bypasses LinkedIn, Naukri, or Indeed restrictions.
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="demo-banner">
+        <span><strong>Demo workspace:</strong> Listings, salaries (₹ LPA), and submission receipts are illustrative examples — connect authorized ATS APIs &amp; set <code class="mono">GEMINI_API_KEY</code> for live feeds and Gemini reasoning.</span>
+        <span class="tag tag-primary" id="engine-status">8 Agents Ready</span>
+      </div>
+
+      <!-- OVERVIEW & AI COPILOT -->
+      <section class="view-panel active" id="view-overview">
+        <div class="page-header">
+          <div>
+            <h1>Your career. Your AI. Your next opportunity.</h1>
+            <p>JobMate AI coordinates 8 specialized agents to audit your resume, discover genuine matches, draft truthful applications, hold sensitive questions for review, and coach you to your best offer.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" id="btn-quick-resume">Analyze Resume</button>
+            <button class="btn btn-primary" id="btn-run-batch">Run Auto-Apply Check</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">ATS Readiness Score</div>
+            <div class="kpi-value" id="kpi-ats">--</div>
+            <div class="kpi-sub" id="kpi-skills">-- verified skills extracted</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Strong Matches (≥85%)</div>
+            <div class="kpi-value" id="kpi-strong">--</div>
+            <div class="kpi-sub" id="kpi-blocked">-- suspicious blocked</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Active Pipeline</div>
+            <div class="kpi-value" id="kpi-pipeline">--</div>
+            <div class="kpi-sub" id="kpi-pending">-- awaiting approval</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Daily Cap Usage</div>
+            <div class="kpi-value" id="kpi-cap">--</div>
+            <div class="kpi-sub" id="kpi-mode">Approval Mode active</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">JobMate AI Copilot — Full Guidance</h2>
+                <p class="card-sub">Grounded in your real resume, match rankings, skill gaps, and guardrails.</p>
+              </div>
+              <span class="tag tag-info" id="copilot-engine-badge">Grounded Engine</span>
+            </div>
+            <div class="chip-row">
+              <button class="chip-btn" data-prompt="How can I improve my resume and ATS score?">Improve my resume</button>
+              <button class="chip-btn" data-prompt="Which eligible jobs should I apply to first?">Eligible jobs</button>
+              <button class="chip-btn" data-prompt="How do I negotiate and get the best ₹ LPA offer?">Best offer strategy</button>
+              <button class="chip-btn" data-prompt="How should I prepare for my upcoming mock interview?">Interview prep</button>
+            </div>
+            <div class="chat-messages" id="chat-messages"></div>
+            <form class="chat-form" id="chat-form">
+              <input type="text" id="chat-input" placeholder="Ask anything about your resume, job matches, auto-apply rules, or salary..." required />
+              <button type="submit" class="btn btn-primary">Ask AI</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Multi-Agent Activity Log</h2>
+                <p class="card-sub">Live coordination across Agents 1–8.</p>
+              </div>
+            </div>
+            <div class="activity-list" id="activity-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">The 8 Coordinated Agents</h2>
+              <p class="card-sub">Every agent does one clear job — no hidden ranking or fabricated claims.</p>
+            </div>
+          </div>
+          <div class="three-col" id="agent-directory"></div>
+        </div>
+      </section>
+
+      <!-- AGENT 1: RESUME INTELLIGENCE -->
+      <section class="view-panel" id="view-resume">
+        <div class="page-header">
+          <div>
+            <h1>Agent 1 — Resume Intelligence</h1>
+            <p>Upload or paste your resume to extract verified skills, score ATS readiness, generate role-specific versions, and see exactly what to improve next.</p>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Candidate Resume &amp; Preferences</h2>
+                <p class="card-sub">Update once — Agents 2–8 automatically adapt rankings, letters, and interview prep.</p>
+              </div>
+              <label class="btn btn-sm" style="cursor:pointer;">
+                Upload .txt / .md
+                <input type="file" id="resume-file-input" accept=".txt,.md,.csv,.json" hidden />
+              </label>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="pref-role">Target role</label>
+                <input type="text" id="pref-role" />
+              </div>
+              <div class="field">
+                <label for="pref-sal-min">Min salary (₹ LPA)</label>
+                <input type="number" id="pref-sal-min" min="1" max="150" step="0.5" />
+              </div>
+              <div class="field">
+                <label for="pref-sal-max">Max salary (₹ LPA)</label>
+                <input type="number" id="pref-sal-max" min="1" max="200" step="0.5" />
+              </div>
+            </div>
+
+            <div class="equal-two-col" style="gap:10px;">
+              <div class="field">
+                <label for="pref-locations">Preferred locations (comma-separated)</label>
+                <input type="text" id="pref-locations" />
+              </div>
+              <div class="field">
+                <label for="pref-notice">Notice period (days)</label>
+                <input type="number" id="pref-notice" min="0" max="120" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="resume-text">Resume text</label>
+              <textarea id="resume-text" rows="8"></textarea>
+            </div>
+
+            <button class="btn btn-primary" id="btn-analyze-resume">Run Agent 1 Analysis &amp; Re-score All Jobs</button>
+          </div>
+
+          <div class="card">
+            <div class="ats-hero">
+              <div class="ats-ring" id="ats-ring">
+                <div class="ats-ring-inner" id="ats-ring-value">81</div>
+              </div>
+              <div>
+                <h2 class="card-title" style="font-size:17px;">ATS Readiness Breakdown</h2>
+                <p class="card-sub">Transparent score across keywords, measurable outcomes, sections, and proof links.</p>
+              </div>
+            </div>
+            <div id="ats-breakdown"></div>
+            <div style="margin-top:16px;">
+              <div class="kpi-label" style="margin-bottom:6px;">Role-Specific Resume Variants</div>
+              <div class="skill-wrap" id="role-variants"></div>
+            </div>
+            <div style="margin-top:16px;">
+              <div class="kpi-label" style="margin-bottom:6px;">Extracted Verified Skills</div>
+              <div class="skill-wrap" id="extracted-skills"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="equal-two-col">
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:10px;">Recommended Improvements</h2>
+            <div id="resume-improvements"></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:10px;">Questions AI Asks You to Get Better</h2>
+            <p class="card-sub" style="margin-bottom:12px;">Answer these honestly — Agent 4 only adds verified facts you confirm.</p>
+            <div id="resume-questions"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AGENTS 2 & 3: JOBS & MATCHER -->
+      <section class="view-panel" id="view-jobs">
+        <div class="page-header">
+          <div>
+            <h1>Agents 2 &amp; 3 — Job Hunter &amp; Matcher</h1>
+            <p>Deduplicates syndicated mirrors, flags suspicious fee-requesting posts, and ranks every opportunity out of 100 across skills, experience, salary, location, and growth.</p>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px 18px;">
+          <div class="toolbar" style="margin-bottom:0;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" id="hunter-stats"></div>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12.5px;">
+              <label style="display:flex;align-items:center;gap:8px;">
+                Min score: <strong id="filter-score-val">0%</strong>
+                <input type="range" id="filter-score" min="0" max="95" value="0" step="5" />
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="filter-suspicious" checked />
+                Show blocked/suspicious
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div id="jobs-list"></div>
+      </section>
+
+      <!-- AGENTS 4 & 5: AUTO-APPLY STUDIO -->
+      <section class="view-panel" id="view-apply">
+        <div class="page-header">
+          <div>
+            <h1>Agents 4 &amp; 5 — Writer &amp; Guarded Auto-Apply</h1>
+            <p>Control when JobMate AI auto-queues eligible jobs vs holds them for approval. Missing questions and suspicious listings are always stopped.</p>
+          </div>
+          <button class="btn btn-primary" id="btn-run-batch-studio">Evaluate &amp; Queue Eligible Jobs</button>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Auto-Apply Policy &amp; Safety Guardrails</h2>
+                <p class="card-sub">Approval Mode is recommended while validating your target roles.</p>
+              </div>
+              <span class="tag tag-primary">Truthful-Only Lock</span>
+            </div>
+
+            <div class="equal-two-col" style="gap:12px;">
+              <div class="field">
+                <label for="policy-mode">Submission mode</label>
+                <select id="policy-mode">
+                  <option value="approval">Approval Mode (review every app)</option>
+                  <option value="threshold_auto">Threshold Auto-Apply (authorized ATS only)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="policy-daily-cap">Daily application cap</label>
+                <input type="number" id="policy-daily-cap" min="1" max="25" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="policy-threshold">Minimum match score for auto-apply: <strong id="policy-threshold-val">85%</strong></label>
+              <input type="range" id="policy-threshold" min="50" max="98" value="85" />
+            </div>
+
+            <div class="field">
+              <label for="policy-excluded">Excluded companies (comma-separated)</label>
+              <input type="text" id="policy-excluded" placeholder="e.g. SpamHire Staffing, Current Employer" />
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px;font-size:13px;">
+              <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="policy-block-scam" checked /> Block suspicious listings</label>
+              <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="policy-hold-missing" checked /> Hold unverified questions for user input</label>
+            </div>
+
+            <button class="btn btn-primary" id="btn-save-policy">Save Guardrails</button>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:6px;">Latest Batch Run Results</h2>
+            <p class="card-sub" style="margin-bottom:12px;">Every decision explains why a job was submitted, held, or blocked.</p>
+            <div id="batch-results">
+              <div style="color:var(--ink-muted);font-size:13px;">Click <strong>Evaluate &amp; Queue Eligible Jobs</strong> to simulate Agent 5 across all curated roles using your current policy.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Approval Queue &amp; Draft Kits</h2>
+              <p class="card-sub">Open any kit to inspect Agent 4's tailored summary, cover letter, and verified answers.</p>
+            </div>
+          </div>
+          <div id="approval-queue"></div>
+        </div>
+      </section>
+
+      <!-- AGENT 8: TRACKER & FOLLOW-UPS -->
+      <section class="view-panel" id="view-tracker">
+        <div class="page-header">
+          <div>
+            <h1>Agent 8 — Application Tracker &amp; Follow-ups</h1>
+            <p>Monitor statuses from draft through offer, keep confirmation receipts, and generate tailored recruiter follow-up messages.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Application Pipeline</h2>
+            <span class="tag" id="tracker-count">0 applications</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Role &amp; Company</th>
+                  <th>Match</th>
+                  <th>Compensation</th>
+                  <th>Confirmation</th>
+                  <th>Status</th>
+                  <th>Follow-up</th>
+                </tr>
+              </thead>
+              <tbody id="tracker-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Drafted Follow-up Messages &amp; Reminders</h2>
+              <p class="card-sub">Copy and send through your email or recruiter thread — never auto-spams recruiters.</p>
+            </div>
+          </div>
+          <div id="followups-list"></div>
+        </div>
+      </section>
+
+      <!-- AGENT 6: INTERVIEW COACH -->
+      <section class="view-panel" id="view-interview">
+        <div class="page-header">
+          <div>
+            <h1>Agent 6 — Interview Coach</h1>
+            <p>Practice technical and HR rounds tailored to your target job, including honest ramp-up answers for skill gaps.</p>
+          </div>
+        </div>
+
+        <div class="card" style="padding:16px 20px;">
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
+            <div class="field" style="flex:1;min-width:200px;margin-bottom:0;">
+              <label for="iv-job">Target vacancy</label>
+              <select id="iv-job"></select>
+            </div>
+            <div class="field" style="width:180px;margin-bottom:0;">
+              <label for="iv-track">Interview track</label>
+              <select id="iv-track">
+                <option value="mixed">Mixed (Tech + HR)</option>
+                <option value="technical">Technical only</option>
+                <option value="hr">HR / Behavioral only</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" id="btn-start-interview">Generate Mock Session</button>
+          </div>
+        </div>
+
+        <div id="interview-session"></div>
+      </section>
+
+      <!-- AGENT 7: CAREER INTELLIGENCE, MONETIZATION & ROADMAP -->
+      <section class="view-panel" id="view-intelligence">
+        <div class="page-header">
+          <div>
+            <h1>Agent 7 — Career Intelligence, Plans &amp; Roadmap</h1>
+            <p>Benchmark ₹ LPA offers, close high-ROI skill gaps, and review JobMate AI's ethical business model and 4-phase roadmap.</p>
+          </div>
+        </div>
+
+        <div class="equal-two-col">
+          <div class="card">
+            <h2 class="card-title">Salary Benchmark (Illustrative ₹ LPA)</h2>
+            <p class="card-sub" id="intel-positioning" style="margin-bottom:14px;"></p>
+            <div id="salary-bars"></div>
+          </div>
+          <div class="card">
+            <h2 class="card-title">Top Skill-Gap Demand</h2>
+            <p class="card-sub" style="margin-bottom:14px;">Closing these unlocks stronger SDET / Product-company compensation tiers.</p>
+            <div id="skill-gaps"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title" style="margin-bottom:12px;">8-Week Growth Roadmap</h2>
+          <div class="kpi-grid" id="roadmap-8w" style="margin-bottom:0;"></div>
+        </div>
+
+        <div class="equal-two-col">
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:12px;">Monetization &amp; Revenue Principles</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Plan</th><th>Pricing</th><th>Scope</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>Free</strong></td><td>₹0</td><td>5 applications/month · Resume audit</td></tr>
+                  <tr><td><strong>Starter</strong></td><td>₹199/mo</td><td>Expanded matching &amp; cover letters</td></tr>
+                  <tr><td><strong>Pro</strong></td><td>₹499/mo</td><td>Guarded auto-apply &amp; follow-ups</td></tr>
+                  <tr><td><strong>Premium</strong></td><td>₹999/mo</td><td>Full 8-agent coaching &amp; mock interviews</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="card-sub" style="margin-top:12px;">
+              <strong>Additional ethical revenue:</strong> University career-service subscriptions · Recruitment partnerships · Premium interview coaching · Corporate hiring tools.
+              <br/><strong>Hard boundary:</strong> No selling candidate data. No undisclosed paid preferential placement.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2 class="card-title" style="margin-bottom:12px;">4-Phase Development Roadmap</h2>
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+              <div><span class="tag tag-primary">Phase 1 — MVP</span> Resume upload, job discovery, match scoring &amp; application tracker.</div>
+              <div><span class="tag tag-info">Phase 2 — AI Automation</span> Resume customization, cover letters &amp; application assistance.</div>
+              <div><span class="tag tag-amber">Phase 3 — Agentic AI</span> Multiple agents coordinate job search, applications &amp; follow-ups.</div>
+              <div><span class="tag">Phase 4 — Global Platform</span> Expand countries, languages, authorized job sources &amp; employer partnerships.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Application Kit Modal -->
+  <div class="modal-backdrop" id="kit-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="modal-title" style="font-size:18px;">Application Kit</h2>
+          <p class="card-sub" id="modal-subtitle"></p>
+        </div>
+        <button class="btn btn-sm" id="modal-close">Close</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
