@@ -35,6 +35,21 @@ Run unit tests:
 python3 -m unittest discover -s tests -v
 ```
 
+## Android App (Flutter)
+
+A native Material 3 Flutter client lives in `mobile_flutter/` with all 8 agents working offline on-device (Coach, Resume, Jobs, Auto-Apply/Tracker, and Interview/Intel tabs).
+
+```bash
+cd mobile_flutter
+flutter pub get
+flutter test
+flutter build apk --release --target-platform android-arm64
+```
+
+Output path: `mobile_flutter/build/app/outputs/flutter-apk/app-release.apk`.
+
+Pushing this repo to GitHub automatically triggers `.github/workflows/build-apk.yml` to run tests and upload `jobmate-ai-android-apk` as a downloadable artifact (and attaches the APK to a GitHub Release when you push a `v*` tag).
+
 ## Important Safety & Demo Notes
 
 - **Illustrative data only:** Demo job listings, ₹ LPA salaries, and `JBM-DEMO-*` confirmation IDs are non-live examples.
