@@ -81,7 +81,7 @@ RAW_JOB_LISTINGS: List[Dict[str, Any]] = [
         "integration_supported": True,
         "posted_days_ago": 1,
         "required_skills": ["Playwright", "Python", "Pytest", "API Testing", "CI/CD", "SQL", "Git"],
-        "nice_to_have": ["Docker", "k6 Performance", "Allure"],
+        "nice_to_have": ["Docker", "k6", "Allure"],
         "growth_rating": 92,
         "description": (
             "Own end-to-end UI and API quality for our payments checkout platform. "
@@ -302,7 +302,7 @@ SEED_APPLICATIONS: List[Dict[str, Any]] = [
         "job_title": "Python Automation QA",
         "company": "Northstar Enterprise",
         "source": "Partner ATS API (Lever-style)",
-        "match_score": 88,
+        "match_score": 94,
         "salary_label": "₹13 LPA (est.)",
         "location": "Hyderabad / Remote",
         "status": "Interview",
@@ -336,7 +336,7 @@ SEED_APPLICATIONS: List[Dict[str, Any]] = [
         "job_title": "Software Test Engineer",
         "company": "Meridian Global Services",
         "source": "External Portal (Manual Review)",
-        "match_score": 82,
+        "match_score": 90,
         "salary_label": "₹12 LPA (est.)",
         "location": "Pune / Hybrid",
         "status": "Needs Approval",

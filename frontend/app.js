@@ -171,7 +171,7 @@
           skills_keywords: Math.min(30, (p.skills || []).length * 3),
           quantified_impact: 14,
           structure_sections: 30,
-          contact_and_links: 14,
+          contact_and_links: 7,
         };
     const rows = [
       ['Skills & keywords', bd.skills_keywords, 30],
@@ -490,7 +490,7 @@
       <div style="margin-bottom:10px;font-size:13px;">
         <div style="display:flex;justify-content:space-between;gap:8px;">
           <span><strong>${esc(g.skill)}</strong> · <span style="color:var(--ink-muted);">${esc(g.salary_unlock_hint)}</span></span>
-          <span class="tag">${g.demand_count} roles</span>
+          <span class="tag">${g.demand_count} ${g.demand_count === 1 ? 'role' : 'roles'}</span>
         </div>
         <div class="bar-track"><div class="bar-fill amber" style="width:${Math.min(100, g.demand_count * 30)}%"></div></div>
       </div>`
