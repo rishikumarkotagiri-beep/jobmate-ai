@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jobmate_ai/main.dart';
 import 'package:jobmate_ai/models.dart';
+import 'package:jobmate_ai/services/job_service.dart';
 import 'package:jobmate_ai/services/resume_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,5 +34,23 @@ void main() {
     expect(res.updatedProfile.fullName, 'Rishi Kumar');
     expect(res.updatedProfile.skills, containsAll(['Flutter', 'Dart', 'Python', 'Firebase', 'SQL']));
     expect(res.updatedProfile.atsScore, greaterThanOrEqualTo(65));
+  });
+
+  test('JobService formats HTML descriptions and builds India/global search links', () {
+    final text = JobService.formatHtmlDescription(
+      '<h3>Requirements</h3><ul><li>Python &amp; SQL</li><li>REST APIs</li></ul><p>Remote role.</p>',
+    );
+    expect(text, contains('Requirements'));
+    expect(text, contains('• Python & SQL'));
+    expect(text, contains('Remote role.'));
+
+    final links = JobService.buildBoardSearchLinks(
+      role: 'QA Engineer',
+      location: 'India',
+    );
+    expect(links.length, greaterThanOrEqualTo(6));
+    expect(links.any((l) => l.name == 'Naukri'), isTrue);
+    expect(links.any((l) => l.name == 'LinkedIn Jobs'), isTrue);
+    expect(links.any((l) => l.name == 'Indeed India'), isTrue);
   });
 }

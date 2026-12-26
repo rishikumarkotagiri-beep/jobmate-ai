@@ -36,6 +36,8 @@ class _HomeShellState extends State<HomeShell>
   List<TrackedApplication> _apps = [];
   List<String> _followups = [];
   List<String> _sourcesUsed = [];
+  int _totalScanned = 0;
+  int _visibleJobLimit = 25;
   int _dupsRemoved = 0;
   int _scamsFlagged = 0;
   String? _feedMessage;
@@ -185,6 +187,8 @@ class _HomeShellState extends State<HomeShell>
       _refreshing = false;
       if (result.jobs.isNotEmpty) _rawJobs = result.jobs;
       _sourcesUsed = result.sourcesUsed;
+      _totalScanned = result.totalScanned;
+      _visibleJobLimit = 25;
       _dupsRemoved = result.duplicatesRemoved;
       _scamsFlagged = result.suspiciousFlagged;
       _feedMessage = result.errorMessage;
@@ -375,6 +379,70 @@ class _HomeShellState extends State<HomeShell>
     });
   }
 
+  Widget _companyAvatar(JobListing j, {double size = 42}) {
+    final monogram = j.company.trim().isEmpty
+        ? '?'
+        : j.company.trim()[0].toUpperCase();
+    final fallback = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.primarySoft,
+        borderRadius: BorderRadius.circular(size * 0.28),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Text(
+        monogram,
+        style: TextStyle(
+          fontSize: size * 0.42,
+          fontWeight: FontWeight.w800,
+          color: AppColors.primary,
+        ),
+      ),
+    );
+    if (j.companyLogoUrl.isEmpty || !j.companyLogoUrl.startsWith('http')) {
+      return fallback;
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.28),
+      child: Image.network(
+        j.companyLogoUrl,
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => fallback,
+      ),
+    );
+  }
+
+  Widget _factChip(IconData icon, String label) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13.5, color: AppColors.primary),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+
   void _openJobSheet(ScoredJob sj) {
     final j = sj.job;
     final topSkills = (sj.matchedSkills.isNotEmpty ? sj.matchedSkills : _profile.skills)
@@ -393,6 +461,17 @@ class _HomeShellState extends State<HomeShell>
         'Best regards,\n${_profile.fullName}\n${_profile.email}'
         '${_profile.phone.isNotEmpty ? "\n${_profile.phone}" : ""}';
 
+    final facts = <Widget>[
+      _factChip(Icons.location_on_outlined, j.location),
+      if (j.jobType.isNotEmpty) _factChip(Icons.schedule_rounded, j.jobType),
+      if (j.experienceLevel.isNotEmpty)
+        _factChip(Icons.trending_up_rounded, j.experienceLevel),
+      if (j.category.isNotEmpty) _factChip(Icons.category_outlined, j.category),
+      if (j.postedAt.isNotEmpty)
+        _factChip(Icons.calendar_today_outlined, 'Posted ${j.postedAt}'),
+      _factChip(Icons.public_rounded, 'Via ${j.source}'),
+    ];
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -402,12 +481,12 @@ class _HomeShellState extends State<HomeShell>
       ),
       builder: (ctx) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.78,
-        maxChildSize: 0.94,
+        initialChildSize: 0.85,
+        maxChildSize: 0.96,
         minChildSize: 0.5,
         builder: (_, scrollCtrl) => ListView(
           controller: scrollCtrl,
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
           children: [
             Center(
               child: Container(
@@ -423,36 +502,41 @@ class _HomeShellState extends State<HomeShell>
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                _companyAvatar(j, size: 50),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      StatusPill(
-                        text: j.source,
-                        bg: j.isSuspicious ? AppColors.dangerSoft : AppColors.primarySoft,
-                        fg: j.isSuspicious ? AppColors.danger : AppColors.primary,
-                      ),
-                      const SizedBox(height: 8),
                       Text(
                         j.title,
-                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                        style: const TextStyle(fontSize: 18.5, fontWeight: FontWeight.w800, height: 1.2),
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        '${j.company} · ${j.location}',
-                        style: const TextStyle(fontSize: 13.5, color: AppColors.inkSecondary),
+                        j.company,
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AppColors.inkSecondary),
                       ),
+                      const SizedBox(height: 3),
                       Text(
                         j.salaryLabel,
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: j.salaryLabel.contains('not disclosed')
+                              ? AppColors.inkMuted
+                              : AppColors.primary,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
-                ScoreRing(score: sj.matchScore, size: 60, subtitle: 'match'),
+                const SizedBox(width: 8),
+                ScoreRing(score: sj.matchScore, size: 56, subtitle: 'match'),
               ],
             ),
+            const SizedBox(height: 14),
+            Wrap(spacing: 6, runSpacing: 6, children: facts),
             const SizedBox(height: 14),
             if (j.isSuspicious) ...[
               Container(
@@ -469,6 +553,11 @@ class _HomeShellState extends State<HomeShell>
               const SizedBox(height: 14),
             ],
             if (sj.matchedSkills.isNotEmpty || sj.gapSkills.isNotEmpty) ...[
+              const Text(
+                'Skill Fit',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
@@ -479,13 +568,18 @@ class _HomeShellState extends State<HomeShell>
               ),
               const SizedBox(height: 14),
             ],
-            _sectionBox('Role Snapshot', j.description),
-            const SizedBox(height: 10),
-            _sectionBox('Tailored Resume Summary (Truthful)', summary),
-            const SizedBox(height: 10),
+            _sectionBox(
+              'Full Job Description',
+              j.description.isEmpty ? 'Open the official listing for full details.' : j.description,
+              selectable: true,
+            ),
+            const SizedBox(height: 12),
+            _sectionBox('Tailored Resume Summary (Truthful)', summary, selectable: true),
+            const SizedBox(height: 12),
             _sectionBox(
               'Custom Cover Letter',
               coverLetter,
+              selectable: true,
               trailing: TextButton.icon(
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: coverLetter));
@@ -530,11 +624,21 @@ class _HomeShellState extends State<HomeShell>
                 ),
               ],
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Opens the official employer listing so you can submit truthfully without violating portal rules. Automatically logged in your Tracker.',
+            if (j.sourceUrl.isNotEmpty && j.sourceUrl != j.applyUrl) ...[
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton.icon(
+                  onPressed: () => _openUrl(j.sourceUrl),
+                  icon: const Icon(Icons.link_rounded, size: 16),
+                  label: Text('View original post on ${j.source}', style: const TextStyle(fontSize: 12)),
+                ),
+              ),
+            ],
+            const SizedBox(height: 4),
+            Text(
+              'Direct official link via ${j.source}. Logged automatically in your Tracker.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 11, color: AppColors.inkMuted),
+              style: const TextStyle(fontSize: 11, color: AppColors.inkMuted),
             ),
           ],
         ),
@@ -542,7 +646,7 @@ class _HomeShellState extends State<HomeShell>
     );
   }
 
-  Widget _sectionBox(String title, String body, {Widget? trailing}) => Container(
+  Widget _sectionBox(String title, String body, {Widget? trailing, bool selectable = false}) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: AppColors.bg,
@@ -555,12 +659,14 @@ class _HomeShellState extends State<HomeShell>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
                 ?trailing,
               ],
             ),
             const SizedBox(height: 6),
-            Text(body, style: const TextStyle(fontSize: 12.8, height: 1.45, color: AppColors.inkSecondary)),
+            selectable
+                ? SelectableText(body, style: const TextStyle(fontSize: 13, height: 1.5, color: AppColors.inkSecondary))
+                : Text(body, style: const TextStyle(fontSize: 13, height: 1.5, color: AppColors.inkSecondary)),
           ],
         ),
       );
@@ -954,11 +1060,24 @@ class _HomeShellState extends State<HomeShell>
 
   Widget _buildJobsTab(List<ScoredJob> ranked) {
     final filtered = ranked.where((sj) {
+      if (_jobFilter == 'Salary' &&
+          sj.job.salaryLabel.toLowerCase().contains('not disclosed')) {
+        return false;
+      }
       if (_jobFilter == '80%+' && sj.matchScore < 80) return false;
       if (_jobFilter == 'Remote' && !sj.job.remote) return false;
       if (_jobFilter == 'Safe' && sj.job.isSuspicious) return false;
       return true;
     }).toList();
+
+    final shown = filtered.take(_visibleJobLimit).toList();
+    final remaining = filtered.length - shown.length;
+    final boardLinks = JobService.buildBoardSearchLinks(
+      role: _searchCtrl.text.trim().isNotEmpty
+          ? _searchCtrl.text.trim()
+          : _profile.targetRole,
+      location: _profile.preferredLocation,
+    );
 
     return RefreshIndicator(
       color: AppColors.primary,
@@ -990,10 +1109,44 @@ class _HomeShellState extends State<HomeShell>
               ),
               const SizedBox(width: 8),
               FilledButton(
-                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13)),
+                style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13)),
                 onPressed: _refreshing ? null : () => _refreshJobs(),
                 child: const Icon(Icons.refresh_rounded, size: 20),
               ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // Summary Strip
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              StatusPill(
+                text: '${filtered.length} jobs live',
+                bg: AppColors.primarySoft,
+                fg: AppColors.primary,
+                icon: Icons.bolt_rounded,
+              ),
+              if (_sourcesUsed.isNotEmpty)
+                StatusPill(
+                  text: _sourcesUsed.join(' · '),
+                  bg: AppColors.infoSoft,
+                  fg: AppColors.info,
+                ),
+              if (_totalScanned > filtered.length && _dupsRemoved > 0)
+                StatusPill(
+                  text: '$_dupsRemoved dups removed',
+                  bg: AppColors.surfaceAlt,
+                  fg: AppColors.inkSecondary,
+                ),
+              if (_scamsFlagged > 0)
+                StatusPill(
+                  text: '$_scamsFlagged flagged',
+                  bg: AppColors.dangerSoft,
+                  fg: AppColors.danger,
+                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -1001,33 +1154,70 @@ class _HomeShellState extends State<HomeShell>
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                for (final f in const ['All', '80%+', 'Remote', 'Safe'])
+                for (final f in const ['All', 'Salary', '80%+', 'Remote', 'Safe'])
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
-                      label: Text(f, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      label: Text(
+                        f == 'Salary' ? 'Has Salary' : f,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
                       selected: _jobFilter == f,
                       selectedColor: AppColors.primarySoft,
-                      onSelected: (_) => setState(() => _jobFilter = f),
+                      onSelected: (_) => setState(() {
+                        _jobFilter = f;
+                        _visibleJobLimit = 25;
+                      }),
                     ),
                   ),
-                if (_sourcesUsed.isNotEmpty)
-                  StatusPill(
-                    text: _sourcesUsed.join(' + '),
-                    bg: AppColors.infoSoft,
-                    fg: AppColors.info,
-                  ),
-                if (_dupsRemoved > 0) ...[
-                  const SizedBox(width: 6),
-                  StatusPill(text: '$_dupsRemoved dup dropped', bg: AppColors.surfaceAlt, fg: AppColors.inkSecondary),
-                ],
-                if (_scamsFlagged > 0) ...[
-                  const SizedBox(width: 6),
-                  StatusPill(text: '$_scamsFlagged flagged', bg: AppColors.dangerSoft, fg: AppColors.danger),
-                ],
               ],
             ),
           ),
+          const SizedBox(height: 12),
+
+          // India & Global Deep-Search Links
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.explore_outlined, size: 17, color: AppColors.primary),
+                      SizedBox(width: 6),
+                      Text(
+                        'Search More Boards (India & Global)',
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Opens official searches pre-filled for "${_searchCtrl.text.trim().isNotEmpty ? _searchCtrl.text.trim() : (_profile.targetRole.isNotEmpty ? _profile.targetRole : "your role")}"',
+                    style: const TextStyle(fontSize: 11.5, color: AppColors.inkMuted),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    children: boardLinks
+                        .map(
+                          (b) => ActionChip(
+                            avatar: const Icon(Icons.open_in_new_rounded, size: 13, color: AppColors.primary),
+                            label: Text(b.name, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                            backgroundColor: AppColors.bg,
+                            side: const BorderSide(color: AppColors.border),
+                            onPressed: () => _openUrl(b.url),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
           if (_feedMessage != null) ...[
             const SizedBox(height: 10),
             Container(
@@ -1053,28 +1243,41 @@ class _HomeShellState extends State<HomeShell>
                   children: [
                     const Icon(Icons.search_off_rounded, size: 38, color: AppColors.inkMuted),
                     const SizedBox(height: 8),
-                    const Text('No matching live jobs yet', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    const Text('No jobs match this filter', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                     const SizedBox(height: 4),
                     const Text(
-                      'Try a broader keyword (like "Engineer", "Developer", "Data", or "Marketing") and tap Refresh.',
+                      'Switch filter to "All", try a broader keyword, or tap LinkedIn / Naukri / Indeed above.',
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12.5, color: AppColors.inkSecondary),
                     ),
                     const SizedBox(height: 12),
                     FilledButton.icon(
-                      onPressed: () => _refreshJobs(),
+                      onPressed: () {
+                        setState(() => _jobFilter = 'All');
+                        _refreshJobs();
+                      },
                       icon: const Icon(Icons.refresh_rounded, size: 17),
-                      label: const Text('Refresh Live Feeds'),
+                      label: const Text('Refresh All 5 Feeds'),
                     ),
                   ],
                 ),
               ),
             )
-          else
-            ...filtered.map((sj) => Padding(
+          else ...[
+            ...shown.map((sj) => Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _buildJobCard(sj),
                 )),
+            if (remaining > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 16),
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() => _visibleJobLimit += 25),
+                  icon: const Icon(Icons.expand_more_rounded),
+                  label: Text('Load More Jobs ($remaining remaining)'),
+                ),
+              ),
+          ],
         ],
       ),
     );
@@ -1083,6 +1286,13 @@ class _HomeShellState extends State<HomeShell>
   Widget _buildJobCard(ScoredJob sj) {
     final j = sj.job;
     final tracked = _apps.where((a) => a.jobId == j.id).firstOrNull;
+    final hasSalary = !j.salaryLabel.toLowerCase().contains('not disclosed');
+    final metaBits = <String>[
+      if (j.jobType.isNotEmpty) j.jobType,
+      if (j.experienceLevel.isNotEmpty) j.experienceLevel,
+      if (j.postedAt.isNotEmpty) j.postedAt,
+    ];
+
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
@@ -1092,81 +1302,106 @@ class _HomeShellState extends State<HomeShell>
         borderRadius: BorderRadius.circular(18),
         onTap: () => _openJobSheet(sj),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(15),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _companyAvatar(j, size: 42),
+                  const SizedBox(width: 11),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            StatusPill(
-                              text: j.isSuspicious ? 'Suspicious' : j.source,
-                              bg: j.isSuspicious ? AppColors.dangerSoft : AppColors.primarySoft,
-                              fg: j.isSuspicious ? AppColors.danger : AppColors.primary,
-                            ),
-                            if (tracked != null)
-                              StatusPill(
-                                text: tracked.status,
-                                bg: AppColors.infoSoft,
-                                fg: AppColors.info,
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(j.title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, height: 1.2)),
-                        const SizedBox(height: 3),
-                        Text('${j.company} · ${j.location}', style: const TextStyle(fontSize: 12.5, color: AppColors.inkSecondary)),
+                        Text(j.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, height: 1.2)),
                         const SizedBox(height: 2),
-                        Text(j.salaryLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.primary)),
+                        Text('${j.company} · ${j.location}', style: const TextStyle(fontSize: 12.2, color: AppColors.inkSecondary)),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   ScoreRing(
                     score: sj.matchScore,
-                    size: 52,
-                    strokeWidth: 5,
+                    size: 48,
+                    strokeWidth: 4.5,
                     color: j.isSuspicious ? AppColors.danger : null,
                   ),
                 ],
               ),
+              const SizedBox(height: 9),
+              Wrap(
+                spacing: 5,
+                runSpacing: 5,
+                children: [
+                  StatusPill(
+                    text: j.isSuspicious ? 'Suspicious' : j.source,
+                    bg: j.isSuspicious ? AppColors.dangerSoft : AppColors.primarySoft,
+                    fg: j.isSuspicious ? AppColors.danger : AppColors.primary,
+                  ),
+                  if (hasSalary)
+                    StatusPill(
+                      text: j.salaryLabel,
+                      bg: AppColors.infoSoft,
+                      fg: AppColors.info,
+                    ),
+                  if (tracked != null)
+                    StatusPill(
+                      text: tracked.status,
+                      bg: AppColors.amberSoft,
+                      fg: AppColors.amber,
+                    ),
+                  if (metaBits.isNotEmpty)
+                    StatusPill(
+                      text: metaBits.join(' · '),
+                      bg: AppColors.surfaceAlt,
+                      fg: AppColors.inkSecondary,
+                    ),
+                ],
+              ),
+              if (j.excerpt.isNotEmpty) ...[
+                const SizedBox(height: 9),
+                Text(
+                  j.excerpt,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12.4, height: 1.4, color: AppColors.inkSecondary),
+                ),
+              ],
               if (sj.matchedSkills.isNotEmpty || sj.gapSkills.isNotEmpty) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 9),
                 Wrap(
                   spacing: 5,
                   runSpacing: 5,
                   children: [
                     ...sj.matchedSkills.take(4).map((s) => StatusPill(text: '✓ $s', bg: AppColors.primarySoft, fg: AppColors.primary)),
-                    ...sj.gapSkills.take(2).map((s) => StatusPill(text: s, bg: AppColors.surfaceAlt, fg: AppColors.inkSecondary)),
+                    ...sj.gapSkills.take(3).map((s) => StatusPill(text: s, bg: AppColors.surfaceAlt, fg: AppColors.inkSecondary)),
                   ],
                 ),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: 11),
               Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  OutlinedButton(
-                    style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8)),
+                  TextButton.icon(
+                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
                     onPressed: () async {
                       await _upsertApp(sj, 'Saved');
                       _toast('Saved ${j.company}');
                     },
-                    child: const Text('Save', style: TextStyle(fontSize: 12)),
+                    icon: Icon(
+                      tracked != null ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
+                      size: 16,
+                      color: AppColors.primary,
+                    ),
+                    label: Text(tracked != null ? 'Saved' : 'Save', style: const TextStyle(fontSize: 12)),
                   ),
-                  const SizedBox(width: 8),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8)),
                     onPressed: () => _openJobSheet(sj),
-                    icon: const Icon(Icons.auto_awesome_rounded, size: 15),
-                    label: const Text('Tailor & Apply', style: TextStyle(fontSize: 12)),
+                    icon: const Icon(Icons.open_in_new_rounded, size: 14),
+                    label: const Text('Full Details & Apply', style: TextStyle(fontSize: 12)),
                   ),
                 ],
               ),

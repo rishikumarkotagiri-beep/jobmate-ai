@@ -166,10 +166,16 @@ class JobListing {
   final String id;
   final String title;
   final String company;
+  final String companyLogoUrl;
   final String location;
   final bool remote;
   final String salaryLabel;
+  final String jobType;
+  final String experienceLevel;
+  final String category;
+  final String excerpt;
   final String source;
+  final String sourceUrl;
   final String applyUrl;
   final String description;
   final String postedAt;
@@ -180,10 +186,16 @@ class JobListing {
     required this.id,
     required this.title,
     required this.company,
+    this.companyLogoUrl = '',
     required this.location,
     required this.remote,
     required this.salaryLabel,
+    this.jobType = '',
+    this.experienceLevel = '',
+    this.category = '',
+    this.excerpt = '',
     required this.source,
+    this.sourceUrl = '',
     required this.applyUrl,
     required this.description,
     required this.postedAt,
@@ -197,10 +209,16 @@ class JobListing {
         'id': id,
         'title': title,
         'company': company,
+        'companyLogoUrl': companyLogoUrl,
         'location': location,
         'remote': remote,
         'salaryLabel': salaryLabel,
+        'jobType': jobType,
+        'experienceLevel': experienceLevel,
+        'category': category,
+        'excerpt': excerpt,
         'source': source,
+        'sourceUrl': sourceUrl,
         'applyUrl': applyUrl,
         'description': description,
         'postedAt': postedAt,
@@ -212,10 +230,16 @@ class JobListing {
         id: j['id'] as String,
         title: j['title'] as String,
         company: j['company'] as String,
+        companyLogoUrl: (j['companyLogoUrl'] ?? '') as String,
         location: (j['location'] ?? 'Remote') as String,
         remote: (j['remote'] ?? true) as bool,
         salaryLabel: (j['salaryLabel'] ?? 'Not disclosed') as String,
+        jobType: (j['jobType'] ?? '') as String,
+        experienceLevel: (j['experienceLevel'] ?? '') as String,
+        category: (j['category'] ?? '') as String,
+        excerpt: (j['excerpt'] ?? '') as String,
         source: (j['source'] ?? 'Public Feed') as String,
+        sourceUrl: (j['sourceUrl'] ?? '') as String,
         applyUrl: (j['applyUrl'] ?? '') as String,
         description: (j['description'] ?? '') as String,
         postedAt: (j['postedAt'] ?? '') as String,
